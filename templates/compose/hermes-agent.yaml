@@ -1,0 +1,57 @@
+# documentation: https://github.com/NousResearch/hermes-agent
+# slogan: An open-source agentic AI CLI with a web dashboard, gateway, skills, plugins, and optional browser chat.
+# category: ai
+# tags: ai,agent,llm,chatbot,openai,anthropic,openrouter,dashboard,automation
+# logo: svgs/default.webp
+# port: 9119
+
+services:
+  hermes-agent:
+    image: nousresearch/hermes-agent:latest
+    environment:
+      - SERVICE_URL_HERMESAGENT_9119
+      - HERMES_DASHBOARD=1
+      - HERMES_DASHBOARD_HOST=0.0.0.0
+      - HERMES_DASHBOARD_PORT=9119
+      # Set to 1 to expose the in-browser TUI chat at /chat.
+      - HERMES_DASHBOARD_TUI=${HERMES_DASHBOARD_TUI:-0}
+      - HERMES_UID=${HERMES_UID:-10000}
+      - HERMES_GID=${HERMES_GID:-10000}
+      # For OpenAI-compatible endpoints, set HERMES_INFERENCE_PROVIDER=custom,
+      # HERMES_TUI_PROVIDER=custom, OPENAI_BASE_URL, OPENAI_API_KEY, and HERMES_MODEL.
+      - HERMES_INFERENCE_PROVIDER=${HERMES_INFERENCE_PROVIDER:-auto}
+      - HERMES_TUI_PROVIDER=${HERMES_TUI_PROVIDER:-}
+      - HERMES_MODEL=${HERMES_MODEL:-}
+      - HERMES_INFERENCE_MODEL=${HERMES_INFERENCE_MODEL:-}
+      - OPENAI_API_KEY=${SERVICE_OPENAI_API_KEY:-}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-}
+      - CUSTOM_BASE_URL=${CUSTOM_BASE_URL:-}
+      - OPENROUTER_API_KEY=${SERVICE_OPENROUTER_API_KEY:-}
+      - ANTHROPIC_API_KEY=${SERVICE_ANTHROPIC_API_KEY:-}
+      - GEMINI_API_KEY=${SERVICE_GEMINI_API_KEY:-}
+      - GOOGLE_API_KEY=${SERVICE_GOOGLE_API_KEY:-}
+      - MISTRAL_API_KEY=${SERVICE_MISTRAL_API_KEY:-}
+      - GROQ_API_KEY=${SERVICE_GROQ_API_KEY:-}
+      - XAI_API_KEY=${SERVICE_XAI_API_KEY:-}
+      - MINIMAX_API_KEY=${SERVICE_MINIMAX_API_KEY:-}
+    volumes:
+      - hermes-data:/opt/data
+    entrypoint:
+      - sh
+      - -lc
+      - |
+        chmod -R a+rwX /opt/hermes/ui-tui || true
+        exec /usr/bin/tini -s -g -- /opt/hermes/docker/entrypoint.sh "$$@"
+      - --
+    command:
+      - hermes
+      - gateway
+      - run
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9119/api/status >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  hermes-data: null
